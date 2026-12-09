@@ -101,6 +101,21 @@
 | `list.json` | 固定条目及其顺序 |
 | `filetransfer_staged\` | 暂存保全的源文件与拖入的图片（按需创建） |
 
+## 平台兼容
+
+程序核心（Python / Qt 代码）为跨平台实现，无平台专用 API。各平台差异：
+
+| 能力 | Windows | macOS | Linux |
+|------|---------|-------|-------|
+| 运行 | `run.bat` 或 `python -m filetransfer` | `python -m filetransfer` | 同左 |
+| 打包 | `build.bat` | `pyinstaller`（`--add-data` 分隔符为 `:`） | 同左 |
+| 打开所在位置 | `explorer /select,` | `open -R` | D-Bus FileManager1 定位选中，不可用时 `xdg-open` 打开父目录 |
+| 临时文件保全（硬链接） | NTFS 支持，失败自动改为复制 | ✓ | 文件系统不支持时自动改为复制 |
+| 系统托盘 | ✓ | ✓ | 取决于桌面环境；托盘不可用时“启动不显示主界面”会强制显示主窗口 |
+| 贴边收起、拖出落点判定 | ✓ | ✓ | X11 正常；Wayland 下窗口定位与全局光标位置受合成器限制，行为可能退化 |
+
+冒烟测试依赖 Qt offscreen 平台插件，各平台均可离屏运行。
+
 ## 从源码构建
 
 环境要求：Windows、Python 3（开发与打包环境为 Python 3.15）。

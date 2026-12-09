@@ -2,6 +2,7 @@
 import html as _html
 import os
 import re
+import sys
 
 from PyQt6.QtCore import QMimeData, QProcess, Qt, QUrl, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QCursor, QDrag, QKeySequence
@@ -143,10 +144,34 @@ class DragOutList(QListWidget):
         menu.exec(self.mapToGlobal(pos))
 
     def _open_location(self) -> None:
+        """在系统文件管理器中打开条目所在位置"""
         paths = [e.value for e in self.selected_entries() if e.kind != "text"]
-        if paths:
-            # /select, 让资源管理器打开父目录并选中该文件/文件夹
-            QProcess.startDetached("explorer", ["/select,", paths[0]])
+        if not paths:
+            return
+        p = paths[0]
+        if sys.platform == "win32":
+            QProcess.startDetached("explorer", ["/select,", p])
+        elif sys.platform == "darwin":
+            QProcess.startDetached("open", ["-R", p])
+        else:
+            # Linux：优先 D-Bus FileManager1 定位并选中，不可用则打开父目录
+            proc = QProcess()
+            proc.start(
+                "dbus-send",
+                [
+                    "--session",
+                    "--print-reply",
+                    "--dest=org.freedesktop.FileManager1",
+                    "--type=method_call",
+                    "/org/freedesktop/FileManager1",
+                    "org.freedesktop.FileManager1.ShowItems",
+                    f"array:string:{p}",
+                    "string:",
+                ],
+            )
+            if not (proc.waitForFinished(800) and proc.exitCode() == 0):
+                proc.kill()
+                QProcess.startDetached("xdg-open", [os.path.dirname(p) or "."])
 
     def _copy(self) -> None:
         QApplication.clipboard().setMimeData(mime_for(self.selected_entries()))

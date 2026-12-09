@@ -3,7 +3,7 @@ import os
 import tempfile
 
 from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, QEvent, Qt, QUrl, QTimer
-from PyQt6.QtGui import QDesktopServices, QIcon, QImage
+from PyQt6.QtGui import QDesktopServices, QIcon, QImage, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -102,10 +102,13 @@ class ToolWindow(QMainWindow):
         self._mod_state = QLabel()
         self._mod_state.setVisible(self.cfg["modifier_mode"] == "lock")
         self._update_mod_state()
+        paste_hint = QKeySequence(QKeySequence.StandardKey.Paste).toString(
+            QKeySequence.SequenceFormat.NativeText
+        )
         bottom = QHBoxLayout()
         bottom.addWidget(self._count)
         bottom.addStretch(1)
-        bottom.addWidget(QLabel("按住条目拖动即可拖出，双击打开，Ctrl+V 粘贴"))
+        bottom.addWidget(QLabel(f"按住条目拖动即可拖出，双击打开，{paste_hint} 粘贴"))
         bottom.addWidget(self._mod_state)  # 状态锁定模式下靠右固定显示
 
         central = QWidget()
