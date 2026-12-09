@@ -5,7 +5,7 @@ a = Analysis(
     ['app.py'],
     pathex=[],
     binaries=[],
-    datas=[('E:/Desktop/filetrans/filetransfer/ico/file-transfer_256x256.ico', 'filetransfer/ico')],
+    datas=[('filetransfer/ico/file-transfer_256x256.ico', 'filetransfer/ico')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -35,5 +35,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['E:/Desktop/filetrans/filetransfer/ico/file-transfer_256x256.ico'],
+    icon=['filetransfer/ico/file-transfer_256x256.ico'],
 )
