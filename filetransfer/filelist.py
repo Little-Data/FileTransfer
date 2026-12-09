@@ -64,13 +64,18 @@ def text_mime(entries, styled: bool) -> QMimeData:
 
 
 def entry_label(e: Entry) -> str:
+    """显示标签：多个标签合并为一个方括号，如 [已固定，文字]。"""
+    tags = []
+    if e.pinned:
+        tags.append("已固定")
+    if e.kind == "text":
+        tags.append("文字")
+    prefix = f"[{'，'.join(tags)}] " if tags else ""
     if e.kind != "text":
-        body = e.value
-    else:
-        lines = [ln for ln in e.value.splitlines() if ln.strip()]
-        first = lines[0] if lines else "(空白)"
-        body = "[文字] " + (first[:50] + ("…" if len(first) > 50 else ""))
-    return ("[已固定] " if e.pinned else "") + body
+        return prefix + e.value
+    lines = [ln for ln in e.value.splitlines() if ln.strip()]
+    first = lines[0] if lines else "(空白)"
+    return prefix + (first[:50] + ("…" if len(first) > 50 else ""))
 
 
 class DragOutList(QListWidget):
@@ -174,7 +179,10 @@ class DragOutList(QListWidget):
                 QProcess.startDetached("xdg-open", [os.path.dirname(p) or "."])
 
     def _copy(self) -> None:
-        QApplication.clipboard().setMimeData(mime_for(self.selected_entries()))
+        entries = self.selected_entries()
+        if not entries:
+            return
+        QApplication.clipboard().setMimeData(mime_for(entries))
 
     def _copy_path_text(self) -> None:
         """文件/文件夹的完整路径复制为纯文本（多选按行合并）。"""
@@ -186,6 +194,19 @@ class DragOutList(QListWidget):
 
     def _copy_styled(self) -> None:
         QApplication.clipboard().setMimeData(text_mime(self.selected_entries(), True))
+
+    def keyPressEvent(self, e) -> None:
+        """Ctrl+C 复制条目原文。"""
+        
+        if (
+            e.key() == Qt.Key.Key_C
+            and e.modifiers() & Qt.KeyboardModifier.ControlModifier
+            and not e.isAutoRepeat()
+        ):
+            self._copy()
+            e.accept()
+            return
+        super().keyPressEvent(e)
 
     # ---- 拖出 ----
 

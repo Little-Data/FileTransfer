@@ -448,6 +448,29 @@ def smoke() -> None:
     win.store.remove(win.store.entries())
     os.remove(auto_f)
 
+    # Ctrl+C 复制快捷键：复制条目原文，不带 [已固定]/[文字] 显示标签
+    os.makedirs(STAGE_DIR, exist_ok=True)
+    c_f = os.path.join(STAGE_DIR, "smoke_copy.txt")
+    with open(c_f, "w") as fh:
+        fh.write("x")
+    win.add_paths([c_f])
+    win.add_text("original text\nsecond line")
+    win.store.set_pinned(win.store.entries(), True)  # 全部固定 → 标签含“已固定”
+    win._refresh()  # set_pinned 是模型层操作，需刷新列表重绘标签
+    labels = [win.listw.item(i).text() for i in range(win.listw.count())]
+    assert labels[0].startswith("[已固定] ")
+    assert labels[1].startswith("[已固定，文字] ")  # 多标签合并为一个方括号
+    win.listw.setCurrentRow(1)  # 文字条目
+    press = QKeyEvent(
+        QEvent.Type.KeyPress, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier
+    )
+    win.listw.keyPressEvent(press)
+    clip_text = QApplication.clipboard().text()
+    assert clip_text == "original text\nsecond line"
+    assert "[已固定" not in clip_text and "[文字]" not in clip_text
+    win.store.remove(win.store.entries())
+    os.remove(c_f)
+
     # 退出：隐藏状态（最小化到托盘/启动不显示）下关闭窗口不会触发
     # lastWindowClosed，事件循环不退出会残留后台进程，必须显式 quit
     win._quit()
